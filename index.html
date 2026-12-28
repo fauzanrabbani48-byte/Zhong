@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Huayu">
 <meta name="theme-color" content="#f2f6f4">
+<script>
+try{const c=JSON.parse(localStorage.getItem('huayu-cfg'));if(c&&['light','dark'].includes(c.theme))document.documentElement.dataset.theme=c.theme}catch(e){}
+</script>
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Hafalan Huayu 1</title>
 <meta name="claude:search" content="Aplikasi flashcard dan kuis untuk menghafal kosakata Mandarin tradisional per lesson. Bisa tebak arti, tebak hanzi, tebak pinyin, ketik pinyin, latihan dengar, dan mencocokkan, serta latihan pola tata bahasa per lesson (taruh kata, pilih kalimat benar, susun kalimat). Arti dalam bahasa Indonesia atau Inggris, pinyin bisa ditampilkan atau disembunyikan.">
@@ -87,6 +90,7 @@ button.no{background:var(--nobg);border-color:var(--no);color:var(--no)}
 <header>
  <button id="home" class="chip">← Semua lesson</button>
  <div class="tools">
+  <button id="theme" class="chip" type="button" aria-label="Ganti tema" title="Ganti tema">Tema</button>
   <button id="pyb" class="chip" aria-pressed="true">Pinyin</button>
   <div class="seg" role="group" aria-label="Bahasa arti"><button id="lid">ID</button><button id="len">EN</button></div>
  </div>
@@ -104,8 +108,18 @@ const IV=[0,1,2,4,8,16];
 const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let prog=ls.get('huayu-prog')||{};
-let cfg=Object.assign({lang:'id',py:true,n:10},ls.get('huayu-cfg'));
+let cfg=Object.assign({lang:'id',py:true,n:10,theme:'system'},ls.get('huayu-cfg'));
 let view={name:'home'},S=null;
+
+function applyTheme(){
+ const mq=window.matchMedia('(prefers-color-scheme: dark)');
+ const theme=cfg.theme==='system'?(mq.matches?'dark':'light'):cfg.theme;
+ if(cfg.theme==='system')document.documentElement.removeAttribute('data-theme');
+ else document.documentElement.dataset.theme=cfg.theme;
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#101816':'#f2f6f4');
+ const b=document.getElementById('theme');
+ if(b){b.textContent=theme==='dark'?'☀️':'🌙';b.title=theme==='dark'?'Gunakan tema terang':'Gunakan tema gelap';b.setAttribute('aria-label',b.title)}
+}
 let seen=ls.get('huayu-seen')||{};
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -406,6 +420,7 @@ function next(){S.i++;S.ans=null;S.o=S.po=null;S.flip=false;render();scrollTo(0,
 
 function render(){
  document.body.classList.toggle('nopy',!cfg.py);
+ applyTheme();
  document.getElementById('pyb').setAttribute('aria-pressed',cfg.py);
  document.getElementById('lid').setAttribute('aria-pressed',cfg.lang==='id');
  document.getElementById('len').setAttribute('aria-pressed',cfg.lang==='en');
@@ -436,6 +451,12 @@ document.addEventListener('click',e=>{
  if(d.gredo!==undefined)return gstart(S.pi,[...S.wrong.values()]);
  if(b.id==='next'&&S.mode==='gram'){chain++;player.onended=null;S.g=null;return next()}
  if(b.id==='home'){chain++;if(view.name==='play'){view.name='lesson'}else view={name:'home'};return render()}
+ if(b.id==='theme'){
+  const dark=cfg.theme==='system'?window.matchMedia('(prefers-color-scheme: dark)').matches:cfg.theme==='dark';
+  cfg.theme=dark?'light':'dark';
+  ls.set('huayu-cfg',cfg);
+  return render();
+ }
  if(b.id==='pyb'||b.id==='lid'||b.id==='len'){if(b.id==='pyb')cfg.py=!cfg.py;else cfg.lang=b.id==='lid'?'id':'en';ls.set('huayu-cfg',cfg);return render()}
  if(d.say!==undefined){chain++;player.onended=null}
  if(d.say!==undefined)return say(d.say,+d.l);
